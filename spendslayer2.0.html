@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>💰 Spend Slayer 💰</title>
+  <style>
+    body {
+      font-family: "Arial", sans-serif;
+      background-color: #1c1c1c;
+      color: white;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    h1, h2, h3 {
+      color: gold;
+    }
+
+    .screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 90vh;
+      padding: 20px;
+      opacity: 0;
+      transform: scale(0.98);
+      transition: all 0.5s ease-in-out;
+    }
+
+    .screen.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    input, select {
+      padding: 10px;
+      font-size: 1em;
+      margin: 10px;
+      width: 250px;
+      border: none;
+      border-radius: 5px;
+    }
+
+    button {
+      background-color: gold;
+      color: #1c1c1c;
+      font-weight: bold;
+      font-size: 1em;
+      padding: 10px 20px;
+      margin: 10px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background-color: #e6c200;
+      transform: scale(1.05);
+    }
+
+    #expenseList {
+      list-style-type: none;
+      padding: 0;
+      max-height: 200px;
+      overflow-y: auto;
+      width: 80%;
+      margin: 15px auto;
+      background: #333;
+      border-radius: 10px;
+    }
+
+    #expenseList li {
+      padding: 8px;
+      border-bottom: 1px solid #555;
+    }
+
+    #status {
+      font-size: 1.2em;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+
+    .progress-container {
+      width: 80%;
+      height: 20px;
+      background: #444;
+      border-radius: 10px;
+      margin: 10px auto;
+      overflow: hidden;
+    }
+
+    #progressBar {
+      height: 100%;
+      background: gold;
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    #resetBtn {
+      background: #444;
+      color: white;
+    }
+
+    #resetBtn:hover {
+      background: #666;
+    }
+
+    #backBtn {
+      background: #555;
+      color: white;
+    }
+
+    #backBtn:hover {
+      background: #777;
+    }
+
+    /* Owner dashboard styling */
+    #ownerData {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 15px;
+      width: 90%;
+      margin-top: 20px;
+    }
+
+    .user-card {
+      background: #2b2b2b;
+      border: 2px solid gold;
+      border-radius: 15px;
+      padding: 15px;
+      text-align: left;
+      box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+      transition: 0.3s;
+    }
+
+    .user-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+    }
+
+    .user-card strong {
+      color: gold;
+      font-size: 1.2em;
+    }
+
+    /* Coin animation */
+    .coin {
+      position: fixed;
+      top: -50px;
+      font-size: 24px;
+      color: gold;
+      animation: fall linear infinite;
+      opacity: 0.9;
+      z-index: 0;
+    }
+
+    @keyframes fall {
+      0% {
+        transform: translateY(0) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(100vh) rotate(360deg);
+        opacity: 0.5;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Falling coins container -->
+  <div id="coinContainer"></div>
+
+  <!-- Login Screen -->
+  <div id="login" class="screen active">
+    <h1>💰 Spend Slayer 💰</h1>
+    <label>User ID:</label>
+    <input type="text" id="loginId" placeholder="Enter user ID" />
+    <label>Password:</label>
+    <input type="password" id="loginPass" placeholder="Enter password" />
+    <div>
+      <button onclick="loginUser()">Login</button>
+      <button onclick="registerUser()">Register</button>
+    </div>
+  </div>
+
+  <!-- Budget Screen -->
+  <div id="budget" class="screen hidden">
+    <h2 id="greeting"></h2>
+    <label>Set your daily budget:</label>
+    <input type="number" id="budgetInput" placeholder="Enter budget" />
+    <button onclick="setBudget()">Set Budget</button>
+    <button id="backBtn" onclick="goBack()">⬅ Back</button>
+  </div>
+
+  <!-- Expense Screen -->
+  <div id="expense" class="screen hidden">
+    <h2>Add Expenses</h2>
+    <input type="text" id="expenseName" placeholder="Expense Name" />
+    <input type="number" id="expenseAmount" placeholder="Amount" />
+    <button onclick="addExpense()">Add Expense</button>
+
+    <ul id="expenseList"></ul>
+
+    <div id="status">Remaining: ₹0</div>
+    <div class="progress-container">
+      <div id="progressBar"></div>
+    </div>
+
+    <button id="resetBtn" onclick="resetApp()">Logout</button>
+    <button id="backBtn" onclick="goBack()">⬅ Back</button>
+  </div>
+
+  <!-- Owner Screen -->
+  <div id="owner" class="screen hidden">
+    <h2>👑 Owner Dashboard</h2>
+    <div id="ownerData"></div>
+    <button onclick="resetAll()">Clear All Data</button>
+    <button id="backBtn" onclick="goBack()">⬅ Back</button>
+  </div>
+
+  <script>
+    let currentUser = "";
+    let currentBudget = 0;
+    let expenses = [];
+    let userData = {};
+
+    // Load all data
+    function loadData() {
+      const saved = localStorage.getItem("SpendSlayerData");
+      userData = saved ? JSON.parse(saved) : {};
+    }
+
+    function saveData() {
+      localStorage.setItem("SpendSlayerData", JSON.stringify(userData));
+    }
+
+    // Screen transition helper
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => {
+        s.classList.add("hidden");
+        s.classList.remove("active");
+      });
+      const screen = document.getElementById(id);
+      screen.classList.remove("hidden");
+      setTimeout(() => screen.classList.add("active"), 10);
+    }
+
+    function goBack() {
+      showScreen("login");
+    }
+
+    // Login or register
+    function loginUser() {
+      const id = document.getElementById("loginId").value.trim();
+      const pass = document.getElementById("loginPass").value.trim();
+
+      if (!id || !pass) {
+        alert("Please enter ID and password.");
+        return;
+      }
+
+      loadData();
+
+      if (id === "owner" && pass === "admin123") {
+        showScreen("owner");
+        showOwnerDashboard();
+        return;
+      }
+
+      if (!userData[id]) {
+        alert("User not found. Please register first!");
+        return;
+      }
+
+      if (userData[id].password !== pass) {
+        alert("Incorrect password!");
+        return;
+      }
+
+      currentUser = id;
+      currentBudget = userData[id].budget || 0;
+      expenses = userData[id].expenses || [];
+
+      if (currentBudget > 0) {
+        showScreen("expense");
+        renderExpenses();
+        updateStatus();
+      } else {
+        showScreen("budget");
+        document.getElementById("greeting").innerText = `Welcome, ${currentUser}!`;
+      }
+    }
+
+    function registerUser() {
+      const id = document.getElementById("loginId").value.trim();
+      const pass = document.getElementById("loginPass").value.trim();
+
+      if (!id || !pass) {
+        alert("Please enter ID and password.");
+        return;
+      }
+
+      loadData();
+
+      if (userData[id]) {
+        alert("User already exists! Please login.");
+        return;
+      }
+
+      userData[id] = { password: pass, budget: 0, expenses: [] };
+      saveData();
+      alert("User registered successfully! Please login.");
+    }
+
+    function setBudget() {
+      const budget = parseFloat(document.getElementById("budgetInput").value);
+      if (isNaN(budget) || budget <= 0) {
+        alert("Enter a valid budget!");
+        return;
+      }
+
+      currentBudget = budget;
+      userData[currentUser].budget = budget;
+      saveData();
+
+      showScreen("expense");
+      renderExpenses();
+      updateStatus();
+    }
+
+    function addExpense() {
+      const name = document.getElementById("expenseName").value.trim();
+      const amount = parseFloat(document.getElementById("expenseAmount").value);
+      if (!name || isNaN(amount) || amount <= 0) {
+        alert("Enter valid expense details!");
+        return;
+      }
+
+      expenses.push({ name, amount, date: new Date().toLocaleDateString() });
+      userData[currentUser].expenses = expenses;
+      saveData();
+
+      document.getElementById("expenseName").value = "";
+      document.getElementById("expenseAmount").value = "";
+
+      renderExpenses();
+      updateStatus();
+    }
+
+    function renderExpenses() {
+      const list = document.getElementById("expenseList");
+      list.innerHTML = "";
+      expenses.forEach(e => {
+        const li = document.createElement("li");
+        li.textContent = `${e.date} - ${e.name}: ₹${e.amount.toFixed(2)}`;
+        list.appendChild(li);
+      });
+    }
+
+    function updateStatus() {
+      const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
+      const remaining = currentBudget - totalSpent;
+      const percent = Math.min((totalSpent / currentBudget) * 100, 100);
+      document.getElementById("progressBar").style.width = `${percent}%`;
+
+      const status = document.getElementById("status");
+      if (remaining < 0) {
+        status.textContent = `Over Budget by ₹${Math.abs(remaining).toFixed(2)}`;
+        status.style.color = "red";
+      } else {
+        status.textContent = `Remaining: ₹${remaining.toFixed(2)}`;
+        status.style.color = "lightgreen";
+      }
+    }
+
+    function resetApp() {
+      currentUser = "";
+      currentBudget = 0;
+      expenses = [];
+      showScreen("login");
+    }
+
+    // ----- OWNER FUNCTIONS -----
+    function showOwnerDashboard() {
+      loadData();
+      const dataDiv = document.getElementById("ownerData");
+      dataDiv.innerHTML = "";
+
+      const keys = Object.keys(userData);
+      if (keys.length === 0) {
+        dataDiv.innerHTML = "<p>No user data available.</p>";
+        return;
+      }
+
+      keys.forEach(id => {
+        if (id === "owner") return;
+        const user = userData[id];
+        const budget = user.budget || 0;
+        const totalSpent = user.expenses.reduce((sum, e) => sum + e.amount, 0);
+        const remaining = budget - totalSpent;
+
+        const card = document.createElement("div");
+        card.className = "user-card";
+        card.innerHTML = `
+          <strong>${id}</strong><br>
+          Budget: ₹${budget}<br>
+          Spent: ₹${totalSpent.toFixed(2)}<br>
+          Remaining: <span style="color:${remaining < 0 ? 'red' : 'lightgreen'};">₹${remaining.toFixed(2)}</span><br>
+          Total Entries: ${user.expenses.length}
+        `;
+        dataDiv.appendChild(card);
+      });
+    }
+
+    function resetAll() {
+      if (confirm("This will delete ALL user data. Continue?")) {
+        localStorage.removeItem("SpendSlayerData");
+        document.getElementById("ownerData").innerHTML = "<p>All data cleared.</p>";
+      }
+    }
+
+    // Coin animation
+    function createCoins() {
+      const container = document.getElementById("coinContainer");
+      for (let i = 0; i < 20; i++) {
+        const coin = document.createElement("div");
+        coin.className = "coin";
+        coin.textContent = "🪙";
+        coin.style.left = Math.random() * 100 + "vw";
+        coin.style.animationDuration = 3 + Math.random() * 4 + "s";
+        coin.style.fontSize = 20 + Math.random() * 10 + "px";
+        container.appendChild(coin);
+
+        setTimeout(() => coin.remove(), 7000);
+      }
+    }
+    setInterval(createCoins, 1500);
+  </script>
+</body>
+</html>
